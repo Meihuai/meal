@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>吃什么？- 治愈选择困难症</title>
+    <style>
+        :root {
+            --primary: #2d3436;
+            --accent: #ff7675;
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.85); /* 稍微不透明一点，提升阅读体验 */
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg-gradient);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* --- 背景装饰 --- */
+        #background-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bg-tag {
+            position: absolute;
+            color: #2d3436;
+            opacity: 0.06;
+            font-weight: 900;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        /* --- 主卡片 --- */
+        .main-card {
+            z-index: 10;
+            width: 90%;
+            max-width: 480px; /*稍微调窄一点，更精致*/
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            padding: 35px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: var(--primary);
+            letter-spacing: 2px;
+        }
+
+        /* --- 筛选区布局优化 --- */
+        .filter-section {
+            text-align: left;
+            padding: 10px 0;
+            border-top: 1px solid rgba(0,0,0,0.05);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            margin-top: 15px;
+        }
+
+        .filter-label {
+            font-size: 0.9rem;
+            color: #2d3436;
+            font-weight: 700;
+        }
+
+        /* 全选/清空 小按钮 */
+        .filter-actions {
+            font-size: 0.75rem;
+        }
+        .text-btn {
+            background: none;
+            border: none;
+            color: #636e72;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: color 0.2s;
+        }
+        .text-btn:hover {
+            color: var(--accent);
+            background: rgba(0,0,0,0.05);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px; /* 减小间距 */
+        }
+
+        .filter-checkbox {
+            display: none;
+        }
+
+        .filter-pill {
+            padding: 6px 14px;
+            background: #fff;
+            border: 1px solid #dfe6e9;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #636e72;
+            user-select: none;
+        }
+
+        .filter-pill:hover {
+            border-color: #b2bec3;
+        }
+
+        .filter-checkbox:checked + .filter-pill {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 2px 6px rgba(45, 52, 54, 0.3);
+            transform: translateY(-1px);
+        }
+
+        /* --- 结果展示区 --- */
+        #result-area {
+            height: 70px; /* 固定高度防止抖动 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--accent);
+            text-shadow: 0 2px 10px rgba(255, 118, 117, 0.3);
+            margin-top: 10px;
+        }
+
+        .shaking {
+            animation: shake 0.1s infinite;
+        }
+        @keyframes shake {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(1deg); }
+            75% { transform: rotate(-1deg); }
+        }
+
+        /* --- 底部按钮区 --- */
+        .action-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s, box-shadow 0.2s;
+            box-shadow: 0 8px 15px rgba(45, 52, 54, 0.2);
+            width: 100%;
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        .action-btn:disabled {
+            background: #b2bec3;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        #result-tags {
+            font-size: 0.85rem;
+            color: #636e72;
+            min-height: 1.2em; /* 占位 */
+        }
+        
+        /* 错误提示样式 */
+        .error-shake {
+            animation: errorShake 0.4s ease-in-out;
+        }
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="background-layer"></div>
+
+<div class="main-card" id="card">
+    <h1>今天吃什么？</h1>
+
+    <div class="filter-section">
+        <div class="filter-header">
+            <span class="filter-label">想吃什么菜系？</span>
+            <div class="filter-actions">
+                <button class="text-btn" onclick="toggleAll('cuisine', true)">全选</button>
+                <button class="text-btn" onclick="toggleAll('cuisine', false)">清空</button>
+            </div>
+        </div>
+        <div class="filter-group" id="cuisine-filters"></div>
+
+        <div class="filter-header">
+            <span class="filter-label">包含什么类型？</span>
+            <div class="filter-actions">
+                <button class="text-btn" onclick="toggleAll('type', true)">全选</button>
+                <button class="text-btn" onclick="toggleAll('type', false)">清空</button>
+            </div>
+        </div>
+        <div class="filter-group" id="type-filters"></div>
+    </div>
+
+    <div id="result-area">???</div>
+    <div id="result-tags">请先选择想吃的类型</div>
+
+    <button class="action-btn" id="start-btn" onclick="startRandomize()">开始随机选择</button>
+</div>
+
+<script>
+    // 1. 数据源 (完整版)
+    const defaultDishes = [
+      { "name": "宫保鸡丁盖饭", "cuisine": "川菜", "type": "米饭", "tags": ["辣", "鸡肉", "花生"] },
+      { "name": "麻婆豆腐盖饭", "cuisine": "川菜", "type": "米饭", "tags": ["麻辣", "豆腐"] },
+      { "name": "水煮肉片", "cuisine": "川菜", "type": "菜肴", "tags": ["麻辣", "猪肉"] },
+      { "name": "鱼香肉丝盖饭", "cuisine": "川菜", "type": "米饭", "tags": ["酸甜辣", "猪肉"] },
+      { "name": "回锅肉", "cuisine": "川菜", "type": "菜肴", "tags": ["咸香", "猪肉"] },
+      { "name": "重庆火锅/串串", "cuisine": "川菜", "type": "聚餐", "tags": ["超辣", "热闹"] },
+      { "name": "酸菜鱼", "cuisine": "川菜", "type": "菜肴", "tags": ["酸辣", "鱼"] },
+      { "name": "冒菜/麻辣烫", "cuisine": "川菜", "type": "其他", "tags": ["辣", "自选"] },
+      { "name": "辣椒炒肉", "cuisine": "湘菜", "type": "菜肴", "tags": ["香辣", "猪肉"] },
+      { "name": "剁椒鱼头", "cuisine": "湘菜", "type": "菜肴", "tags": ["咸辣", "鱼"] },
+      { "name": "小炒黄牛肉", "cuisine": "湘菜", "type": "菜肴", "tags": ["辣", "牛肉"] },
+      { "name": "广式烧腊双拼饭", "cuisine": "粤菜", "type": "米饭", "tags": ["叉烧", "烤鸭"] },
+      { "name": "鲜虾云吞面", "cuisine": "粤菜", "type": "面食", "tags": ["清淡", "海鲜"] },
+      { "name": "煲仔饭", "cuisine": "粤菜", "type": "米饭", "tags": ["腊肠", "锅巴"] },
+      { "name": "干炒牛河", "cuisine": "粤菜", "type": "粉类", "tags": ["牛肉", "镬气"] },
+      { "name": "潮汕牛肉火锅", "cuisine": "粤菜", "type": "聚餐", "tags": ["清淡", "牛肉"] },
+      { "name": "猪脚饭", "cuisine": "粤菜", "type": "米饭", "tags": ["猪肉", "油腻"] },
+      { "name": "西红柿炒鸡蛋盖饭", "cuisine": "中式家常", "type": "米饭", "tags": ["酸甜", "鸡蛋"] },
+      { "name": "红烧肉", "cuisine": "中式家常", "type": "菜肴", "tags": ["甜咸", "猪肉"] },
+      { "name": "土豆烧牛肉", "cuisine": "中式家常", "type": "菜肴", "tags": ["咸香", "牛肉"] },
+      { "name": "糖醋排骨", "cuisine": "中式家常", "type": "菜肴", "tags": ["酸甜", "猪肉"] },
+      { "name": "兰州拉面", "cuisine": "北方/西北", "type": "面食", "tags": ["牛肉", "清真"] },
+      { "name": "肉夹馍+凉皮", "cuisine": "北方/西北", "type": "套餐", "tags": ["酸辣", "面食"] },
+      { "name": "老北京炸酱面", "cuisine": "北方/西北", "type": "面食", "tags": ["咸香", "面食"] },
+      { "name": "新疆大盘鸡", "cuisine": "北方/西北", "type": "菜肴", "tags": ["辣", "土豆"] },
+      { "name": "水饺", "cuisine": "北方/西北", "type": "面食", "tags": ["传统", "多种馅料"] },
+      { "name": "小笼包/生煎包", "cuisine": "江浙菜", "type": "面食", "tags": ["鲜甜", "肉馅"] },
+      { "name": "红烧狮子头", "cuisine": "江浙菜", "type": "菜肴", "tags": ["猪肉", "醇厚"] },
+      { "name": "辣炒花甲", "cuisine": "海鲜", "type": "菜肴", "tags": ["辣", "海鲜"] },
+      { "name": "清蒸鲈鱼", "cuisine": "海鲜", "type": "菜肴", "tags": ["清淡", "鱼"] },
+      { "name": "蒜蓉粉丝蒸扇贝", "cuisine": "海鲜", "type": "菜肴", "tags": ["蒜香", "海鲜"] },
+      { "name": "煎饼果子", "cuisine": "中式小吃", "type": "小吃", "tags": ["早餐", "便宜"] },
+      { "name": "螺蛳粉", "cuisine": "中式小吃", "type": "粉类", "tags": ["辣", "臭"] },
+      { "name": "沙县小吃", "cuisine": "中式小吃", "type": "面食", "tags": ["不辣", "便宜"] },
+      { "name": "黄焖鸡米饭", "cuisine": "中式快餐", "type": "米饭", "tags": ["咸香", "鸡肉"] },
+      { "name": "麦当劳/肯德基", "cuisine": "快餐", "type": "面包/饼", "tags": ["炸鸡", "汉堡"] },
+      { "name": "赛百味 (Subway)", "cuisine": "快餐", "type": "面包/饼", "tags": ["健康", "三明治"] },
+      { "name": "意大利面", "cuisine": "西式", "type": "面食", "tags": ["番茄", "肉酱"] },
+      { "name": "必胜客披萨", "cuisine": "西式", "type": "面包/饼", "tags": ["芝士", "聚餐"] },
+      { "name": "轻食沙拉/Poke", "cuisine": "西式", "type": "冷餐", "tags": ["健康", "低卡"] },
+      { "name": "惠灵顿牛排", "cuisine": "西式", "type": "菜肴", "tags": ["昂贵", "牛肉"] },
+      { "name": "寿司拼盘", "cuisine": "日韩", "type": "米饭", "tags": ["海鲜", "生食"] },
+      { "name": "日式豚骨拉面", "cuisine": "日韩", "type": "面食", "tags": ["汤浓", "叉烧"] },
+      { "name": "咖喱猪排饭", "cuisine": "日韩", "type": "米饭", "tags": ["浓郁", "炸物"] },
+      { "name": "韩式石锅拌饭", "cuisine": "日韩", "type": "米饭", "tags": ["甜辣", "锅巴"] },
+      { "name": "部队火锅", "cuisine": "日韩", "type": "聚餐", "tags": ["辣", "芝士"] },
+      { "name": "韩式炸鸡", "cuisine": "日韩", "type": "小吃", "tags": ["甜辣", "炸物"] },
+      { "name": "越南牛肉河粉", "cuisine": "东南亚", "type": "粉类", "tags": ["清爽", "牛肉"] },
+      { "name": "泰式冬阴功汤粉", "cuisine": "东南亚", "type": "粉类", "tags": ["酸辣", "海鲜"] },
+      { "name": "海南鸡饭", "cuisine": "东南亚", "type": "米饭", "tags": ["清淡", "鸡肉"] }
+    ];
+
+    // 2. 初始化背景
+    function initBackground() {
+        const bgLayer = document.getElementById('background-layer');
+        for(let i=0; i<30; i++) {
+            const dish = defaultDishes[Math.floor(Math.random() * defaultDishes.length)];
+            const span = document.createElement('span');
+            span.textContent = dish.name;
+            span.className = 'bg-tag';
+            span.style.left = Math.random() * 100 + '%';
+            span.style.top = Math.random() * 100 + '%';
+            span.style.fontSize = (Math.random() * 2 + 0.8) + 'rem';
+            span.style.transform = `rotate(${Math.random() * 90 - 45}deg)`;
+            bgLayer.appendChild(span);
+        }
+    }
+
+    // 3. 动态生成筛选器 (默认不选中)
+    function initFilters() {
+        const cuisines = [...new Set(defaultDishes.map(d => d.cuisine))];
+        const types = [...new Set(defaultDishes.map(d => d.type))];
+
+        const createCheckbox = (value, groupName, containerId) => {
+            const container = document.getElementById(containerId);
+            const label = document.createElement('label');
+            // 注意：这里移除了 checked 属性
+            label.innerHTML = `
+                <input type="checkbox" class="filter-checkbox" name="${groupName}" value="${value}">
+                <span class="filter-pill">${value}</span>
+            `;
+            container.appendChild(label);
+        };
+
+        cuisines.forEach(c => createCheckbox(c, 'cuisine', 'cuisine-filters'));
+        types.forEach(t => createCheckbox(t, 'type', 'type-filters'));
+    }
+
+    // 全选/清空功能
+    function toggleAll(groupName, isChecked) {
+        const checkboxes = document.querySelectorAll(`input[name="${groupName}"]`);
+        checkboxes.forEach(cb => cb.checked = isChecked);
+        // 清空状态提示
+        document.getElementById('result-tags').innerText = isChecked ? "已全选" : "请选择标签";
+    }
+
+    // 4. 核心逻辑
+    let isRunning = false;
+    let clickCount = 0; // 记录点击次数
+
+    function startRandomize() {
+        if (isRunning) return;
+
+        const resultArea = document.getElementById('result-area');
+        const tagsArea = document.getElementById('result-tags');
+        const btn = document.getElementById('start-btn');
+        const card = document.getElementById('card');
+
+        // --- 防作死逻辑 (点击3次及以上触发) ---
+        if (clickCount >= 3) {
+            resultArea.innerText = "这么作，今天别吃了！";
+            resultArea.style.color = "#636e72"; // 变成灰色
+            tagsArea.innerText = "都给你选了3次了，爱吃不吃 😤";
+            btn.disabled = true;
+            btn.innerText = "已拉黑";
+            btn.style.background = "#b2bec3";
+            return;
+        }
+
+        // 获取选中的筛选条件
+        const checkedCuisines = Array.from(document.querySelectorAll('input[name="cuisine"]:checked')).map(cb => cb.value);
+        const checkedTypes = Array.from(document.querySelectorAll('input[name="type"]:checked')).map(cb => cb.value);
+
+        // --- 校验：必须至少选一个 ---
+        if (checkedCuisines.length === 0 && checkedTypes.length === 0) {
+            tagsArea.innerText = "⚠️ 必须至少选择一个 菜系 或 类型";
+            tagsArea.style.color = "#ff7675";
+            card.classList.add('error-shake');
+            setTimeout(() => { card.classList.remove('error-shake'); tagsArea.style.color = "#636e72"; }, 400);
+            return;
+        }
+
+        // 筛选逻辑：如果某一大类一个都没选，就视为该大类“不限”（即全选效果），
+        // 但如果两个大类都没选，上面已经拦截了。
+        // 这里逻辑调整为：
+        // 1. 如果选了菜系没选类型 -> 筛选菜系，类型不限
+        // 2. 如果选了类型没选菜系 -> 筛选类型，菜系不限
+        // 3. 都选了 -> 取交集
+        
+        let validDishes = defaultDishes;
+
+        if (checkedCuisines.length > 0) {
+            validDishes = validDishes.filter(d => checkedCuisines.includes(d.cuisine));
+        }
+        if (checkedTypes.length > 0) {
+            validDishes = validDishes.filter(d => checkedTypes.includes(d.type));
+        }
+
+        if (validDishes.length === 0) {
+            resultArea.innerText = "无菜可吃";
+            tagsArea.innerText = "这种组合太奇葩了，换个试试？";
+            return;
+        }
+
+        // --- 开始随机 ---
+        isRunning = true;
+        clickCount++; // 增加点击次数
+        btn.disabled = true;
+        
+        // 第一次文案正常，第二次文案稍微不耐烦
+        if (clickCount === 1) {
+            btn.innerText = "正在寻找灵感...";
+        } else if (clickCount === 2) {
+             btn.innerText = "最后一次机会...";
+        } else if (clickCount === 3) {
+             btn.innerText = "正在容忍你...";
+        }
+
+        resultArea.classList.add('shaking');
+        tagsArea.innerText = "";
+        resultArea.style.color = "var(--accent)";
+
+        let loopCount = 0;
+        const maxLoop = 20;
+        let speed = 50;
+
+        const loop = () => {
+            const randomDish = validDishes[Math.floor(Math.random() * validDishes.length)];
+            resultArea.innerText = randomDish.name;
+
+            if (loopCount < maxLoop) {
+                loopCount++;
+                speed += 10;
+                setTimeout(loop, speed);
+            } else {
+                finish(randomDish);
+            }
+        };
+
+        loop();
+    }
+
+    function finish(winner) {
+        isRunning = false;
+        const btn = document.getElementById('start-btn');
+        const resultArea = document.getElementById('result-area');
+        const tagsArea = document.getElementById('result-tags');
+
+        btn.disabled = false;
+        
+        // 按钮文案变化
+        if (clickCount < 3) {
+            btn.innerText = `不行，换一个 (${clickCount}/3)`;
+        } else {
+             btn.innerText = "再点试试？"; // 诱导用户点击触发彩蛋
+        }
+        
+        resultArea.classList.remove('shaking');
+        resultArea.innerText = `✨ ${winner.name} ✨`;
+        tagsArea.innerText = `${winner.cuisine} · ${winner.type}`;
+    }
+
+    initBackground();
+    initFilters();
+
+</script>
+
+</body>
+</html>
